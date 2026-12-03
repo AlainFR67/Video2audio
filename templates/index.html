@@ -91,8 +91,10 @@
     .file-row .remove { cursor: pointer; color: var(--muted); border: none; background: none; font-size: 1rem; }
     .file-row .remove:hover { color: var(--error); }
     .url-row { margin-top: 4px; }
-    .url-row input {
-      width: 100%;
+    .url-box { display: flex; gap: 8px; }
+    .url-box input {
+      flex: 1;
+      min-width: 0;
       padding: 12px 14px;
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -101,7 +103,20 @@
       font-size: .95rem;
       outline: none;
     }
-    .url-row input:focus { border-color: var(--accent); }
+    .url-box input:focus { border-color: var(--accent); }
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      border-radius: 10px;
+      color: var(--text);
+      font-size: 1.05rem;
+      cursor: pointer;
+      padding: 0 14px;
+      transition: border-color .2s, opacity .2s;
+      line-height: 1;
+    }
+    .icon-btn:hover:not(:disabled) { border-color: var(--accent); }
+    .icon-btn:disabled { opacity: .4; cursor: not-allowed; }
     .url-row .hint { color: var(--muted); font-size: .82rem; margin-top: 8px; line-height: 1.5; }
     .options { margin: 20px 0; display: flex; align-items: center; gap: 12px; }
     .options label { color: var(--muted); font-size: .9rem; }
@@ -169,8 +184,12 @@
     </div>
 
     <div id="urlRow" class="url-row" hidden>
-      <input type="url" id="urlInput" placeholder="https://exemple.com/video.m3u8 ou lien YouTube…"
-             autocomplete="off" spellcheck="false">
+      <div class="url-box">
+        <input type="url" id="urlInput" placeholder="https://exemple.com/video.m3u8 ou lien YouTube…"
+               autocomplete="off" spellcheck="false">
+        <button class="icon-btn" id="pasteBtn" title="Coller depuis le presse-papiers">📋</button>
+        <button class="icon-btn" id="clearBtn" title="Effacer la saisie" disabled>✕</button>
+      </div>
       <div class="hint">
         Flux directs (HLS <code>.m3u8</code>, DASH <code>.mpd</code>, MP4, WebM…) ou liens de plateformes
         (YouTube, etc. via yt-dlp). Les flux chiffrés (DRM) ne sont pas supportés.
@@ -199,6 +218,8 @@
     const removeBtn = document.getElementById('removeBtn');
     const urlRow = document.getElementById('urlRow');
     const urlInput = document.getElementById('urlInput');
+    const pasteBtn = document.getElementById('pasteBtn');
+    const clearBtn = document.getElementById('clearBtn');
     const tabFile = document.getElementById('tabFile');
     const tabUrl = document.getElementById('tabUrl');
     const formatSel = document.getElementById('format');
@@ -225,6 +246,7 @@
       const hasFile = mode === 'file' && selectedFile;
       const hasUrl = mode === 'url' && urlInput.value.trim().length > 0;
       convertBtn.disabled = !(hasFile || hasUrl);
+      clearBtn.disabled = urlInput.value.trim().length === 0;
     }
 
     function setMode(newMode) {
@@ -266,6 +288,28 @@
     });
 
     urlInput.addEventListener('input', () => { setStatus(''); refreshState(); });
+
+    clearBtn.addEventListener('click', () => {
+      urlInput.value = '';
+      setStatus('');
+      refreshState();
+      urlInput.focus();
+    });
+
+    pasteBtn.addEventListener('click', async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text && text.trim()) {
+          urlInput.value = text.trim();
+          setStatus('');
+          refreshState();
+        } else {
+          setStatus('Le presse-papiers est vide.', 'error');
+        }
+      } catch (_) {
+        setStatus('Accès au presse-papiers refusé : appuie longuement dans le champ puis choisis « Coller ».', 'error');
+      }
+    });
 
     convertBtn.addEventListener('click', async () => {
       const data = new FormData();
