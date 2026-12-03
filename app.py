@@ -12,9 +12,24 @@ from urllib.parse import urlparse
 
 from flask import Flask, jsonify, render_template, request, send_file
 
-import imageio_ffmpeg
 
-FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
+def find_ffmpeg() -> str:
+    path = shutil.which("ffmpeg")
+    if path:
+        return path
+    try:
+        import imageio_ffmpeg
+
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except (ImportError, FileNotFoundError):
+        raise SystemExit(
+            "FFmpeg introuvable. Installe-le avec le gestionnaire de paquets "
+            "de ton système (ex. : apt install ffmpeg, pkg install ffmpeg) "
+            "ou avec : pip install imageio-ffmpeg"
+        )
+
+
+FFMPEG = find_ffmpeg()
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 512 * 1024 * 1024  # 512 Mo

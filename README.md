@@ -24,6 +24,21 @@ python3 app.py
 
 Puis ouvre **http://127.0.0.1:5000** dans ton navigateur.
 
+## Sur Android (Termux)
+
+L'application fonctionne sur téléphone avec [Termux](https://f-droid.org/fr/packages/com.termux/) (à installer depuis **F-Droid**, pas le Play Store) :
+
+```bash
+pkg update
+pkg install python ffmpeg git
+git clone https://github.com/AlainFR67/Video2audio.git
+cd Video2audio
+pip install -r requirements.txt
+python app.py
+```
+
+Sur Termux, FFmpeg est installé par `pkg install ffmpeg` et utilisé automatiquement (le binaire pip n'existe pas pour Android). Ouvre ensuite Chrome sur le téléphone : **http://127.0.0.1:5000**. Les fichiers audio téléchargés arrivent dans le dossier **Téléchargements** du téléphone.
+
 ## Utilisation
 
 1. **Onglet Fichier** : glisse-dépose une vidéo (ou clique pour la parcourir) — 512 Mo max.
