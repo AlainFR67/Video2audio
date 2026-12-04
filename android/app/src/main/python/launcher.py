@@ -49,7 +49,7 @@ def _main(context):
         f.write("ffmpeg: " + ffmpeg + "\n")
 
     os.environ["V2A_FFMPEG"] = ffmpeg
-    os.environ["V2A_APK_VERSION"] = "1.0.4-apk"
+    os.environ["V2A_APK_VERSION"] = "1.0.5-apk"
     cache = str(context.getCacheDir())
     os.environ.setdefault("TMPDIR", cache)
     os.chdir(cache)
