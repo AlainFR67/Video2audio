@@ -95,8 +95,11 @@ public class MainActivity extends Activity {
                             "b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;" +
                             "background:#1d2333;color:#fff;font-size:12px;padding:5px 8px;" +
                             "text-align:center;font-family:sans-serif';" +
-                            "b.textContent='Video2Audio v1.1.4 \u00b7 pont natif: " + state + "';" +
-                            "document.body.appendChild(b);})()";
+                            "b.textContent='Video2Audio v1.1.5 \u00b7 pont natif: " + state + "';" +
+                            "document.body.appendChild(b);" +
+                            "fetch('/diag').then(function(r){return r.json();})" +
+                            ".then(function(d){b.textContent=b.textContent+" +
+                            "' \u00b7 ffmpeg: '+(d.ffmpeg_ok?'OK':'\u00c9CHEC');}).catch(function(){});})()";
                         view.evaluateJavascript(js, null);
                     });
                 String guard =
@@ -186,7 +189,7 @@ public class MainActivity extends Activity {
                     runOnUiThread(() -> {
                         webView.setVisibility(View.VISIBLE);
                         nativePaste.setVisibility(View.VISIBLE);
-                        webView.loadUrl(URL + "?v=15");
+                        webView.loadUrl(URL + "?v=16");
                     });
                     return;
                 }

@@ -165,7 +165,7 @@ def convert_from_file(video, fmt: str):
             return jsonify(error="La conversion a dépassé le temps imparti (15 min)."), 504
         if result.returncode != 0 or not os.path.exists(out_path):
             detail = last_stderr_line(result)
-            return jsonify(error=f"Échec de l'extraction audio. {detail[:300]}"), 422
+            return jsonify(error=f"Échec de l'extraction audio. {_flat(detail)[:400]}"), 422
     finally:
         _cleanup(src_path)
     return respond_audio(out_path, out_name, conf["mime"])
@@ -191,7 +191,7 @@ def convert_from_url(url: str, fmt: str):
         if result.returncode != 0 or not os.path.exists(out_path):
             detail = last_stderr_line(result)
             return jsonify(
-                error=f"Flux inaccessible ou illisible. {detail[:300]}"
+                error=f"Flux inaccessible ou illisible. {_flat(detail)[:400]}"
             ), 422
         return respond_audio(out_path, out_name, conf["mime"])
 
@@ -217,7 +217,7 @@ def convert_from_url(url: str, fmt: str):
             ydl.extract_info(url, download=True)
     except Exception as e:
         _cleanup(os.path.join(UPLOAD_DIR, f"{job_id}_*"))
-        return jsonify(error=f"Téléchargement impossible : {str(e)[:300]}"), 422
+        return jsonify(error=f"Téléchargement impossible : {_flat(str(e))[:400]}"), 422
 
     matches = [p for p in glob.glob(os.path.join(UPLOAD_DIR, f"{job_id}_*")) if "_out." not in p]
     if not matches:
@@ -231,7 +231,7 @@ def convert_from_url(url: str, fmt: str):
             return jsonify(error="La conversion a dépassé le temps imparti (15 min)."), 504
         if result.returncode != 0 or not os.path.exists(out_path):
             detail = last_stderr_line(result)
-            return jsonify(error=f"Échec de l'extraction audio. {detail[:300]}"), 422
+            return jsonify(error=f"Échec de l'extraction audio. {_flat(detail)[:400]}"), 422
     finally:
         _cleanup(*matches)
     return respond_audio(out_path, out_name, conf["mime"])
@@ -283,6 +283,29 @@ def convert():
         return jsonify(error="URL inaccessible ou interdite (adresses locales/réservées bloquées)."), 400
 
     return convert_from_url(url, fmt)
+
+
+def _flat(text: str) -> str:
+    return " ".join(str(text).split())
+
+
+FFMPEG_OK = None
+
+
+@app.route("/diag")
+def diag():
+    global FFMPEG_OK
+    if FFMPEG_OK is None:
+        try:
+            r = subprocess.run([FFMPEG, "-version"], capture_output=True, timeout=20)
+            FFMPEG_OK = r.returncode == 0
+        except Exception:
+            FFMPEG_OK = False
+    return jsonify(
+        version=os.environ.get("V2A_APK_VERSION", "web"),
+        ffmpeg=FFMPEG,
+        ffmpeg_ok=FFMPEG_OK,
+    )
 
 
 @app.errorhandler(Exception)
