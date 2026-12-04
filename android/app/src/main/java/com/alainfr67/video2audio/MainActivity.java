@@ -50,6 +50,14 @@ public class MainActivity extends Activity {
         webView.getSettings().setDomStorageEnabled(true);
         webView.addJavascriptInterface(bridge, "AndroidBridge");
         webView.setDownloadListener((url, userAgent, contentDisposition, mimetype, contentLength) -> {
+            if (url != null && url.startsWith("v2a://paste")) {
+                pasteFromClipboard();
+                return;
+            }
+            if (url == null || (!url.startsWith("http://") && !url.startsWith("https://"))) {
+                Toast.makeText(this, "Action interne ignor\u00e9e: " + url, Toast.LENGTH_SHORT).show();
+                return;
+            }
             Toast.makeText(this, "T\u00e9l\u00e9chargement en cours\u2026", Toast.LENGTH_SHORT).show();
             new Thread(() -> {
                 final String res = AndroidBridge.saveFromUrl(getApplicationContext(), url);
@@ -87,7 +95,7 @@ public class MainActivity extends Activity {
                             "b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;" +
                             "background:#1d2333;color:#fff;font-size:12px;padding:5px 8px;" +
                             "text-align:center;font-family:sans-serif';" +
-                            "b.textContent='Video2Audio v1.0.8 \u00b7 pont natif: " + state + "';" +
+                            "b.textContent='Video2Audio v1.0.9 \u00b7 pont natif: " + state + "';" +
                             "document.body.appendChild(b);})()";
                         view.evaluateJavascript(js, null);
                     });
@@ -178,7 +186,7 @@ public class MainActivity extends Activity {
                     runOnUiThread(() -> {
                         webView.setVisibility(View.VISIBLE);
                         nativePaste.setVisibility(View.VISIBLE);
-                        webView.loadUrl(URL + "?v=9");
+                        webView.loadUrl(URL + "?v=10");
                     });
                     return;
                 }
