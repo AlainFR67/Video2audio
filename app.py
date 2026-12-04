@@ -165,7 +165,7 @@ def convert_from_file(video, fmt: str):
             return jsonify(error="La conversion a dépassé le temps imparti (15 min)."), 504
         if result.returncode != 0 or not os.path.exists(out_path):
             detail = last_stderr_line(result)
-            return jsonify(error=f"Échec de l'extraction audio. {_flat(detail)[:400]}"), 422
+            return jsonify(error=f"Échec de l'extraction audio. {_ffmpeg_failure_detail(result)}"), 422
     finally:
         _cleanup(src_path)
     return respond_audio(out_path, out_name, conf["mime"])
@@ -191,7 +191,7 @@ def convert_from_url(url: str, fmt: str):
         if result.returncode != 0 or not os.path.exists(out_path):
             detail = last_stderr_line(result)
             return jsonify(
-                error=f"Flux inaccessible ou illisible. {_flat(detail)[:400]}"
+                error=f"Flux inaccessible ou illisible. {_ffmpeg_failure_detail(result)}"
             ), 422
         return respond_audio(out_path, out_name, conf["mime"])
 
@@ -231,7 +231,7 @@ def convert_from_url(url: str, fmt: str):
             return jsonify(error="La conversion a dépassé le temps imparti (15 min)."), 504
         if result.returncode != 0 or not os.path.exists(out_path):
             detail = last_stderr_line(result)
-            return jsonify(error=f"Échec de l'extraction audio. {_flat(detail)[:400]}"), 422
+            return jsonify(error=f"Échec de l'extraction audio. {_ffmpeg_failure_detail(result)}"), 422
     finally:
         _cleanup(*matches)
     return respond_audio(out_path, out_name, conf["mime"])
@@ -287,6 +287,17 @@ def convert():
 
 def _flat(text: str) -> str:
     return " ".join(str(text).split())
+
+
+def _ffmpeg_failure_detail(result) -> str:
+    detail = _flat(last_stderr_line(result))
+    if not detail:
+        rc = result.returncode
+        if rc is not None and rc < 0:
+            detail = f"processus interrompu par le système (signal {-rc})"
+        else:
+            detail = f"aucun message d'erreur (code de retour {rc})"
+    return f"[ffmpeg: {FFMPEG}] {detail}"
 
 
 FFMPEG_OK = None
