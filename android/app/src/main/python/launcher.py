@@ -5,7 +5,13 @@ import threading
 import time
 
 
-def _extract_ffmpeg(context) -> str:
+def _resolve_ffmpeg(context) -> str:
+    try:
+        candidate = os.path.join(str(context.getApplicationInfo().nativeLibraryDir), "libffmpegexec.so")
+        if os.path.exists(candidate):
+            return candidate
+    except Exception:
+        pass
     dest = os.path.join(str(context.getFilesDir()), "ffmpeg")
     if not os.path.exists(dest):
         from java import jbyte, jarray
@@ -44,12 +50,12 @@ def main(context):
 
 def _main(context):
     files_dir = str(context.getFilesDir())
-    ffmpeg = _extract_ffmpeg(context)
+    ffmpeg = _resolve_ffmpeg(context)
     with open(os.path.join(files_dir, "startup_log.txt"), "w") as f:
         f.write("ffmpeg: " + ffmpeg + "\n")
 
     os.environ["V2A_FFMPEG"] = ffmpeg
-    os.environ["V2A_APK_VERSION"] = "1.1.0-apk"
+    os.environ["V2A_APK_VERSION"] = "1.1.1-apk"
     cache = str(context.getCacheDir())
     os.environ.setdefault("TMPDIR", cache)
     os.chdir(cache)
