@@ -54,8 +54,13 @@ def _main(context):
     with open(os.path.join(files_dir, "startup_log.txt"), "w") as f:
         f.write("ffmpeg: " + ffmpeg + "\n")
 
+    lib_dir = os.path.dirname(ffmpeg)
+    existing = os.environ.get("LD_LIBRARY_PATH", "")
+    if lib_dir not in existing.split(":"):
+        os.environ["LD_LIBRARY_PATH"] = lib_dir + ((":" + existing) if existing else "")
+
     os.environ["V2A_FFMPEG"] = ffmpeg
-    os.environ["V2A_APK_VERSION"] = "1.1.7-apk"
+    os.environ["V2A_APK_VERSION"] = "1.1.8-apk"
     cache = str(context.getCacheDir())
     os.environ.setdefault("TMPDIR", cache)
     os.chdir(cache)
