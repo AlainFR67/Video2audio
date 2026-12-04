@@ -14,6 +14,9 @@ from flask import Flask, jsonify, render_template, request, send_file
 
 
 def find_ffmpeg() -> str:
+    env_path = os.environ.get("V2A_FFMPEG")
+    if env_path and os.path.isfile(env_path):
+        return env_path
     path = shutil.which("ffmpeg")
     if path:
         return path

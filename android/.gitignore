@@ -1,0 +1,8 @@
+app/build/
+.gradle/
+app/src/main/python/*
+!app/src/main/python/launcher.py
+!app/src/main/python/app.py
+!app/src/main/python/templates/
+!app/src/main/python/templates/index.html
+app/src/main/assets/ffmpeg

@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Video → Audio</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --card: #1a1d27;
+      --border: #2a2e3d;
+      --text: #e8eaf0;
+      --muted: #8a90a3;
+      --accent: #6c8cff;
+      --accent-2: #9a6cff;
+      --error: #ff6b7a;
+      --ok: #4ade80;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(1200px 600px at 50% -10%, #1d2135, var(--bg));
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .card {
+      width: 100%;
+      max-width: 560px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 40px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.45);
+    }
+    h1 { font-size: 1.7rem; margin-bottom: 6px; }
+    .subtitle { color: var(--muted); margin-bottom: 24px; font-size: .95rem; }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .tab {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      font-size: .92rem;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .tab.active {
+      background: rgba(108,140,255,.12);
+      border-color: var(--accent);
+      color: var(--text);
+      font-weight: 600;
+    }
+    .drop {
+      border: 2px dashed var(--border);
+      border-radius: 14px;
+      padding: 44px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color .2s, background .2s;
+    }
+    .drop:hover, .drop.over {
+      border-color: var(--accent);
+      background: rgba(108,140,255,.06);
+    }
+    .drop .icon { font-size: 2.4rem; margin-bottom: 10px; }
+    .drop .main { font-weight: 600; }
+    .drop .hint { color: var(--muted); font-size: .85rem; margin-top: 6px; }
+    .file-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(108,140,255,.08);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-top: 14px;
+      font-size: .9rem;
+    }
+    .file-row .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file-row .size { color: var(--muted); }
+    .file-row .remove { cursor: pointer; color: var(--muted); border: none; background: none; font-size: 1rem; }
+    .file-row .remove:hover { color: var(--error); }
+    .url-row { margin-top: 4px; }
+    .url-box { display: flex; gap: 8px; }
+    .url-box input {
+      flex: 1;
+      min-width: 0;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: .95rem;
+      outline: none;
+    }
+    .url-box input:focus { border-color: var(--accent); }
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      border-radius: 10px;
+      color: var(--text);
+      font-size: 1.05rem;
+      cursor: pointer;
+      padding: 0 14px;
+      transition: border-color .2s, opacity .2s;
+      line-height: 1;
+    }
+    .icon-btn:hover:not(:disabled) { border-color: var(--accent); }
+    .icon-btn:disabled { opacity: .4; cursor: not-allowed; }
+    .url-row .hint { color: var(--muted); font-size: .82rem; margin-top: 8px; line-height: 1.5; }
+    .options { margin: 20px 0; display: flex; align-items: center; gap: 12px; }
+    .options label { color: var(--muted); font-size: .9rem; }
+    select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: .9rem;
+    }
+    .btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #fff;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      cursor: pointer;
+      transition: opacity .2s;
+    }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn:not(:disabled):hover { opacity: .9; }
+    .status { margin-top: 18px; text-align: center; font-size: .92rem; min-height: 1.4em; }
+    .status.loading { color: var(--muted); }
+    .status.ok { color: var(--ok); }
+    .status.error { color: var(--error); }
+    .spinner {
+      display: inline-block;
+      width: 14px; height: 14px;
+      border: 2px solid var(--muted);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+      vertical-align: -2px;
+      margin-right: 8px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>🎬 → 🎵 Video to Audio</h1>
+    <p class="subtitle">Déposez une vidéo ou collez une URL de flux, choisissez le format, téléchargez le son.</p>
+
+    <div class="tabs">
+      <button class="tab active" id="tabFile" data-mode="file">📁 Fichier</button>
+      <button class="tab" id="tabUrl" data-mode="url">🔗 URL</button>
+    </div>
+
+    <div class="drop" id="drop">
+      <div class="icon">📁</div>
+      <div class="main">Glissez-déposez votre vidéo ici</div>
+      <div class="hint">ou cliquez pour parcourir — MP4, MOV, MKV, AVI, WebM… (max 512 Mo)</div>
+    </div>
+    <input type="file" id="file" accept="video/*,.mkv,.avi,.mov,.mp4,.webm" hidden>
+
+    <div id="fileRow" class="file-row" hidden>
+      <span>🎞️</span>
+      <span class="name" id="fileName"></span>
+      <span class="size" id="fileSize"></span>
+      <button class="remove" id="removeBtn" title="Retirer">✕</button>
+    </div>
+
+    <div id="urlRow" class="url-row" hidden>
+      <div class="url-box">
+        <input type="url" id="urlInput" placeholder="https://exemple.com/video.m3u8 ou lien YouTube…"
+               autocomplete="off" spellcheck="false">
+        <button class="icon-btn" id="pasteBtn" title="Coller depuis le presse-papiers">📋</button>
+        <button class="icon-btn" id="clearBtn" title="Effacer la saisie" disabled>✕</button>
+      </div>
+      <div class="hint">
+        Flux directs (HLS <code>.m3u8</code>, DASH <code>.mpd</code>, MP4, WebM…) ou liens de plateformes
+        (YouTube, etc. via yt-dlp). Les flux chiffrés (DRM) ne sont pas supportés.
+      </div>
+    </div>
+
+    <div class="options">
+      <label for="format">Format audio :</label>
+      <select id="format">
+        {% for f in formats %}
+        <option value="{{ f }}" {% if f == 'mp3' %}selected{% endif %}>{{ f | upper }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <button class="btn" id="convertBtn" disabled>Extraire le son</button>
+    <div class="status" id="status"></div>
+  </div>
+
+  <script>
+    const drop = document.getElementById('drop');
+    const fileInput = document.getElementById('file');
+    const fileRow = document.getElementById('fileRow');
+    const fileName = document.getElementById('fileName');
+    const fileSize = document.getElementById('fileSize');
+    const removeBtn = document.getElementById('removeBtn');
+    const urlRow = document.getElementById('urlRow');
+    const urlInput = document.getElementById('urlInput');
+    const pasteBtn = document.getElementById('pasteBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const tabFile = document.getElementById('tabFile');
+    const tabUrl = document.getElementById('tabUrl');
+    const formatSel = document.getElementById('format');
+    const convertBtn = document.getElementById('convertBtn');
+    const status = document.getElementById('status');
+
+    let selectedFile = null;
+    let mode = 'file';
+
+    function humanSize(bytes) {
+      if (bytes < 1024) return bytes + ' o';
+      const units = ['Ko', 'Mo', 'Go'];
+      let i = -1;
+      do { bytes /= 1024; i++; } while (bytes >= 1024 && i < units.length - 1);
+      return bytes.toFixed(1) + ' ' + units[i];
+    }
+
+    function setStatus(text, cls = '') {
+      status.textContent = text;
+      status.className = 'status ' + cls;
+    }
+
+    function refreshState() {
+      const hasFile = mode === 'file' && selectedFile;
+      const hasUrl = mode === 'url' && urlInput.value.trim().length > 0;
+      convertBtn.disabled = !(hasFile || hasUrl);
+      clearBtn.disabled = urlInput.value.trim().length === 0;
+    }
+
+    function setMode(newMode) {
+      mode = newMode;
+      tabFile.classList.toggle('active', mode === 'file');
+      tabUrl.classList.toggle('active', mode === 'url');
+      drop.style.display = mode === 'file' ? '' : 'none';
+      fileRow.hidden = mode !== 'file' || !selectedFile;
+      urlRow.hidden = mode !== 'url';
+      setStatus('');
+      refreshState();
+    }
+
+    function setFile(file) {
+      selectedFile = file;
+      if (file) {
+        fileName.textContent = file.name;
+        fileSize.textContent = humanSize(file.size);
+        setStatus('');
+      }
+      refreshState();
+    }
+
+    tabFile.addEventListener('click', () => setMode('file'));
+    tabUrl.addEventListener('click', () => setMode('url'));
+
+    drop.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', () => setFile(fileInput.files[0] || null));
+
+    ['dragenter', 'dragover'].forEach(ev =>
+      drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+    ['dragleave', 'drop'].forEach(ev =>
+      drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+    drop.addEventListener('drop', e => setFile(e.dataTransfer.files[0] || null));
+
+    removeBtn.addEventListener('click', () => {
+      fileInput.value = '';
+      setFile(null);
+    });
+
+    urlInput.addEventListener('input', () => { setStatus(''); refreshState(); });
+
+    clearBtn.addEventListener('click', () => {
+      urlInput.value = '';
+      setStatus('');
+      refreshState();
+      urlInput.focus();
+    });
+
+    pasteBtn.addEventListener('click', async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text && text.trim()) {
+          urlInput.value = text.trim();
+          setStatus('');
+          refreshState();
+        } else {
+          setStatus('Le presse-papiers est vide.', 'error');
+        }
+      } catch (_) {
+        setStatus('Accès au presse-papiers refusé : appuie longuement dans le champ puis choisis « Coller ».', 'error');
+      }
+    });
+
+    convertBtn.addEventListener('click', async () => {
+      const data = new FormData();
+      data.append('format', formatSel.value);
+
+      if (mode === 'file') {
+        if (!selectedFile) return;
+        data.append('video', selectedFile);
+      } else {
+        const url = urlInput.value.trim();
+        if (!url) return;
+        data.append('url', url);
+      }
+
+      const isUrl = mode === 'url';
+      convertBtn.disabled = true;
+      setStatus(isUrl
+        ? '<span class="spinner"></span>Récupération du flux et conversion, cela peut prendre un moment…'
+        : '<span class="spinner"></span>Conversion en cours, cela peut prendre un moment…', 'loading');
+
+      try {
+        const res = await fetch('/convert', { method: 'POST', body: data });
+        if (!res.ok) {
+          let msg = 'Erreur ' + res.status;
+          try { msg = (await res.json()).error || msg; } catch (_) {}
+          throw new Error(msg);
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = decodeURIComponent(res.headers.get('Content-Disposition') || '').match(/filename\*?="?([^";]+)"?/)?.[1] || ('audio.' + formatSel.value);
+        a.click();
+        URL.revokeObjectURL(url);
+        setStatus('✅ Terminé ! Le téléchargement a démarré.', 'ok');
+      } catch (err) {
+        setStatus('❌ ' + err.message, 'error');
+      } finally {
+        refreshState();
+      }
+    });
+  </script>
+</body>
+</html>

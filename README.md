@@ -10,6 +10,21 @@ Petite application web locale qui extrait la piste audio d'une vidéo (fichier l
 
 ## Installation
 
+### Sur Android, sans Termux (APK)
+
+Une application Android autonome (Python et FFmpeg embarqués, aucun terminal requis) est
+téléchargeable ici : [`apk/Video2Audio-v1.0.0-arm64.apk`](apk/Video2Audio-v1.0.0-arm64.apk) —
+ou [lien de téléchargement direct](https://github.com/AlainFR67/Video2audio/raw/main/apk/Video2Audio-v1.0.0-arm64.apk).
+
+Installation : télécharger, puis ouvrir le fichier (autoriser « Installer des apps inconnues »
+pour le navigateur si demandé ; si Google Play Protect affiche un avertissement, choisir
+« Plus de détails » puis « Installer quand même »). L'application démarre son serveur localement
+et ouvre l'interface toute seule — les fichiers audio téléchargés arrivent dans le dossier
+Téléchargements. Nécessite un téléphone 64 bits ARM (arm64-v8a), ce qui est le cas de la quasi-
+totalité des téléphones récents.
+
+### Sur ordinateur (ou Termux)
+
 ```bash
 pip install -r requirements.txt
 ```
