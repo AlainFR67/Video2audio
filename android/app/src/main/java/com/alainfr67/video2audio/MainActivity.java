@@ -2,9 +2,15 @@ package com.alainfr67.video2audio;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.ClipboardManager;
+import android.content.ContentValues;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.MediaStore;
 import android.view.KeyEvent;
 import android.view.View;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.ProgressBar;
@@ -16,6 +22,9 @@ import com.chaquo.python.Python;
 import com.chaquo.python.android.AndroidPlatform;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
 
 public class MainActivity extends Activity {
 
@@ -25,7 +34,6 @@ public class MainActivity extends Activity {
     private ScrollView errorBox;
     private TextView errorText;
     private Thread serverThread;
-    private boolean loaded = false;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -39,23 +47,10 @@ public class MainActivity extends Activity {
         webView = findViewById(R.id.webview);
         webView.getSettings().setJavaScriptEnabled(true);
         webView.getSettings().setDomStorageEnabled(true);
-        webView.setDownloadListener((url, userAgent, contentDisposition, mimetype, contentLength) -> {
-            try {
-                android.app.DownloadManager.Request request =
-                        new android.app.DownloadManager.Request(android.net.Uri.parse(url));
-                String name = android.webkit.URLUtil.guessFileName(url, contentDisposition, mimetype);
-                request.setTitle(name);
-                request.setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                request.setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, name);
-                android.app.DownloadManager dm = (android.app.DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-                dm.enqueue(request);
-            } catch (Exception ignored) {
-            }
-        });
+        webView.addJavascriptInterface(new AndroidBridge(), "AndroidBridge");
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageFinished(WebView view, String url) {
-                loaded = true;
                 loader.setVisibility(View.GONE);
                 errorBox.setVisibility(View.GONE);
             }
@@ -83,12 +78,64 @@ public class MainActivity extends Activity {
         waitForServerAndLoad();
     }
 
+    private class AndroidBridge {
+        @JavascriptInterface
+        public String readClipboard() {
+            try {
+                ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                if (cm.hasPrimaryClip() && cm.getPrimaryClip().getItemCount() > 0) {
+                    CharSequence t = cm.getPrimaryClip().getItemAt(0).coerceToText(getApplicationContext());
+                    return t == null ? "" : t.toString();
+                }
+            } catch (Exception ignored) {
+            }
+            return "";
+        }
+
+        @JavascriptInterface
+        public String saveFile(String filename, String base64) {
+            try {
+                byte[] data = android.util.Base64.decode(base64, android.util.Base64.DEFAULT);
+                String safe = filename == null ? "audio" : filename.replaceAll("[\\\\/:*?\"<>|]", "_");
+                if (Build.VERSION.SDK_INT >= 29) {
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.Downloads.DISPLAY_NAME, safe);
+                    values.put(MediaStore.Downloads.MIME_TYPE, mimetypeFor(safe));
+                    Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                    OutputStream out = getContentResolver().openOutputStream(uri);
+                    out.write(data);
+                    out.close();
+                    return "Téléchargements/" + safe;
+                } else {
+                    File dir = getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS);
+                    File f = new File(dir, safe);
+                    FileOutputStream out = new FileOutputStream(f);
+                    out.write(data);
+                    out.close();
+                    return f.getAbsolutePath();
+                }
+            } catch (Exception e) {
+                return "ERREUR: " + e;
+            }
+        }
+    }
+
+    private static String mimetypeFor(String name) {
+        String n = name.toLowerCase();
+        if (n.endsWith(".mp3")) return "audio/mpeg";
+        if (n.endsWith(".wav")) return "audio/wav";
+        if (n.endsWith(".m4a")) return "audio/mp4";
+        if (n.endsWith(".ogg")) return "audio/ogg";
+        if (n.endsWith(".flac")) return "audio/flac";
+        return "application/octet-stream";
+    }
+
     private String readDiagFile(String name) {
         try {
             File f = new File(getFilesDir(), name);
             if (f.exists()) {
                 byte[] data = new byte[(int) Math.min(f.length(), 20000)];
-                java.io.FileInputStream in = new java.io.FileInputStream(f);
+                FileInputStream in = new FileInputStream(f);
                 int n = in.read(data);
                 in.close();
                 return name + ":\n" + new String(data, 0, Math.max(n, 0));

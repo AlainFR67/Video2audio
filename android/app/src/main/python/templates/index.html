@@ -297,6 +297,17 @@
     });
 
     pasteBtn.addEventListener('click', async () => {
+      if (window.AndroidBridge) {
+        const text = window.AndroidBridge.readClipboard() || '';
+        if (text.trim()) {
+          urlInput.value = text.trim();
+          setStatus('');
+          refreshState();
+        } else {
+          setStatus('Le presse-papiers est vide.', 'error');
+        }
+        return;
+      }
       try {
         const text = await navigator.clipboard.readText();
         if (text && text.trim()) {
@@ -338,13 +349,27 @@
           throw new Error(msg);
         }
         const result = await res.json();
-        const a = document.createElement('a');
-        a.href = result.url;
-        a.download = result.filename || ('audio.' + formatSel.value);
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setStatus('✅ Terminé ! Le téléchargement a démarré.', 'ok');
+        const filename = result.filename || ('audio.' + formatSel.value);
+        if (window.AndroidBridge) {
+          const fileRes = await fetch(result.url);
+          if (!fileRes.ok) throw new Error('Téléchargement interne impossible (' + fileRes.status + ')');
+          const bytes = new Uint8Array(await fileRes.arrayBuffer());
+          let binary = '';
+          for (let i = 0; i < bytes.length; i += 0x8000) {
+            binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+          }
+          const where = window.AndroidBridge.saveFile(filename, btoa(binary));
+          if (where.startsWith('ERREUR')) throw new Error(where);
+          setStatus('✅ Enregistré dans ' + where, 'ok');
+        } else {
+          const a = document.createElement('a');
+          a.href = result.url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setStatus('✅ Terminé ! Le téléchargement a démarré.', 'ok');
+        }
       } catch (err) {
         setStatus('❌ ' + err.message, 'error');
       } finally {
