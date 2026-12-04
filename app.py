@@ -77,14 +77,7 @@ def safe_stem(name: str) -> str:
     return stem[:80]
 
 
-def find_ytdlp():
-    try:
-        import yt_dlp  # noqa: F401
 
-        return [sys.executable, "-m", "yt_dlp"]
-    except ImportError:
-        path = shutil.which("yt-dlp")
-        return [path] if path else None
 
 
 def is_public_url(url: str) -> bool:
@@ -200,25 +193,29 @@ def convert_from_url(url: str, fmt: str):
             ), 422
         return respond_audio(out_path, out_name, conf["mime"])
 
-    ytdlp = find_ytdlp()
-    if not ytdlp:
+    try:
+        from yt_dlp import YoutubeDL
+    except ImportError:
         return jsonify(
             error="yt-dlp est requis pour ce type de lien (pip install yt-dlp)."
         ), 400
 
     dl_tmpl = os.path.join(UPLOAD_DIR, f"{job_id}_%(title).60s.%(ext)s")
+    ydl_opts = {
+        "noplaylist": True,
+        "quiet": True,
+        "no_warnings": True,
+        "noprogress": True,
+        "format": "bestaudio/best",
+        "outtmpl": dl_tmpl,
+        "socket_timeout": 30,
+    }
     try:
-        dl = subprocess.run(
-            ytdlp + ["--no-playlist", "--no-progress", "-f", "bestaudio/best", "-o", dl_tmpl, url],
-            capture_output=True, timeout=DOWNLOAD_TIMEOUT,
-        )
-    except subprocess.TimeoutExpired:
+        with YoutubeDL(ydl_opts) as ydl:
+            ydl.extract_info(url, download=True)
+    except Exception as e:
         _cleanup(os.path.join(UPLOAD_DIR, f"{job_id}_*"))
-        return jsonify(error="Le téléchargement a dépassé le temps imparti (15 min)."), 504
-    if dl.returncode != 0:
-        _cleanup(os.path.join(UPLOAD_DIR, f"{job_id}_*"))
-        detail = last_stderr_line(dl)
-        return jsonify(error=f"Téléchargement impossible : {detail[:300]}"), 422
+        return jsonify(error=f"Téléchargement impossible : {str(e)[:300]}"), 422
 
     matches = [p for p in glob.glob(os.path.join(UPLOAD_DIR, f"{job_id}_*")) if "_out." not in p]
     if not matches:
@@ -287,4 +284,4 @@ def convert():
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000, debug=False)
+    app.run(host="127.0.0.1", port=8471, debug=False)
