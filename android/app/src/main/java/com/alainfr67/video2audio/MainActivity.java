@@ -1,20 +1,18 @@
 package com.alainfr67.video2audio;
 
 import android.annotation.SuppressLint;
-import android.app.DownloadManager;
-import android.content.Context;
-import android.os.Environment;
-import android.webkit.URLUtil;
-import android.widget.Toast;
 import android.app.Activity;
 import android.os.Bundle;
 import android.view.KeyEvent;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import com.chaquo.python.PyObject;
 import com.chaquo.python.Python;
@@ -31,6 +29,7 @@ public class MainActivity extends Activity {
     private ScrollView errorBox;
     private TextView errorText;
     private Thread serverThread;
+    private AndroidBridge bridge;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -41,26 +40,25 @@ public class MainActivity extends Activity {
         errorBox = findViewById(R.id.errorBox);
         errorText = findViewById(R.id.loadError);
 
+        bridge = new AndroidBridge(this);
+
         webView = findViewById(R.id.webview);
         webView.getSettings().setJavaScriptEnabled(true);
         webView.getSettings().setDomStorageEnabled(true);
-        webView.addJavascriptInterface(new AndroidBridge(this), "AndroidBridge");
+        webView.addJavascriptInterface(bridge, "AndroidBridge");
         webView.setDownloadListener((url, userAgent, contentDisposition, mimetype, contentLength) -> {
-            try {
-                String name = URLUtil.guessFileName(url, contentDisposition, mimetype);
-                DownloadManager.Request req = new DownloadManager.Request(android.net.Uri.parse(url));
-                req.setTitle(name);
-                req.setDescription("Video2Audio");
-                req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name);
-                DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
-                dm.enqueue(req);
-                Toast.makeText(this, "Enregistr\u00e9 dans T\u00e9l\u00e9chargements/" + name, Toast.LENGTH_LONG).show();
-            } catch (Exception e) {
-                Toast.makeText(this, "Erreur t\u00e9l\u00e9chargement : " + e, Toast.LENGTH_LONG).show();
-            }
+            Toast.makeText(this, "T\u00e9l\u00e9chargement en cours\u2026", Toast.LENGTH_SHORT).show();
+            new Thread(() -> {
+                final String res = AndroidBridge.saveFromUrl(getApplicationContext(), url);
+                runOnUiThread(() -> {
+                    if (res.startsWith("ERREUR")) {
+                        Toast.makeText(this, "Erreur : " + res, Toast.LENGTH_LONG).show();
+                    } else {
+                        Toast.makeText(this, "Enregistr\u00e9 dans " + res, Toast.LENGTH_LONG).show();
+                    }
+                });
+            }).start();
         });
-
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageFinished(WebView view, String url) {
@@ -69,13 +67,15 @@ public class MainActivity extends Activity {
                 view.evaluateJavascript(
                     "((window.AndroidBridge && window.AndroidBridge.ping) ? 'OK' : 'ABSENT')",
                     value -> {
-                        String bridge = (value == null) ? "?" : value.replace("\"", "");
+                        String state = (value == null) ? "?" : value.replace("\"", "");
                         String js =
-                            "(function(){var b=document.createElement('div');" +
+                            "(function(){var old=document.getElementById('v2a-banner');" +
+                            "if(old)old.remove();var b=document.createElement('div');" +
+                            "b.id='v2a-banner';" +
                             "b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;" +
                             "background:#1d2333;color:#fff;font-size:12px;padding:5px 8px;" +
                             "text-align:center;font-family:sans-serif';" +
-                            "b.textContent='Video2Audio v1.0.5 \u00b7 pont natif: " + bridge + "';" +
+                            "b.textContent='Video2Audio v1.0.6 \u00b7 pont natif: " + state + "';" +
                             "document.body.appendChild(b);})()";
                         view.evaluateJavascript(js, null);
                     });
@@ -96,12 +96,45 @@ public class MainActivity extends Activity {
             }
             if (failure != null) {
                 final String f = failure;
-                runOnUiThread(() -> showError("Démarrage Python:\n" + f + "\n\n" + readDiagFile("startup_error.txt")));
+                runOnUiThread(() -> showError("D\u00e9marrage Python:\n" + f + "\n\n" + readDiagFile("startup_error.txt")));
             }
         });
         serverThread.start();
 
         waitForServerAndLoad();
+    }
+
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.menu_main, menu);
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(MenuItem item) {
+        if (item.getItemId() == R.id.action_paste) {
+            pasteFromClipboard();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
+
+    private void pasteFromClipboard() {
+        String text = bridge.readClipboard();
+        if (text == null || text.trim().isEmpty()) {
+            Toast.makeText(this, "Presse-papiers vide", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String json = org.json.JSONObject.quote(text.trim());
+        String js = "(function(){var t=document.getElementById('tabUrl');" +
+                "if(t)t.click();var i=document.getElementById('urlInput');" +
+                "if(i){i.value=" + json + ";i.dispatchEvent(new Event('input',{bubbles:true}));}})()";
+        if (webView.getVisibility() == View.VISIBLE) {
+            webView.evaluateJavascript(js, null);
+            Toast.makeText(this, "Lien coll\u00e9", Toast.LENGTH_SHORT).show();
+        } else {
+            Toast.makeText(this, "L'application n'est pas pr\u00eate", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private String readDiagFile(String name) {
@@ -126,7 +159,7 @@ public class MainActivity extends Activity {
                 if (isServerUp()) {
                     runOnUiThread(() -> {
                         webView.setVisibility(View.VISIBLE);
-                        webView.loadUrl(URL + "?v=6");
+                        webView.loadUrl(URL + "?v=7");
                     });
                     return;
                 }
@@ -137,7 +170,7 @@ public class MainActivity extends Activity {
                 }
             }
             runOnUiThread(() -> showError(
-                    "Le serveur local n'a pas démarré après 30 s.\n\n" + readDiagFile("startup_log.txt")
+                    "Le serveur local n'a pas d\u00e9marr\u00e9 apr\u00e8s 30 s.\n\n" + readDiagFile("startup_log.txt")
                             + "\n\n" + readDiagFile("startup_error.txt")));
         }).start();
     }
@@ -156,7 +189,7 @@ public class MainActivity extends Activity {
     private void showError(String message) {
         loader.setVisibility(View.GONE);
         errorBox.setVisibility(View.VISIBLE);
-        errorText.setText("Erreur de démarrage\n\n" + message);
+        errorText.setText("Erreur de d\u00e9marrage\n\n" + message);
     }
 
     @Override
