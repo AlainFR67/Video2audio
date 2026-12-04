@@ -378,6 +378,15 @@
         refreshState();
       }
     });
+    window.addEventListener('load', () => {
+      const el = document.querySelector('.app-version');
+      if (!el) return;
+      if (window.AndroidBridge && window.AndroidBridge.ping) {
+        el.textContent += ' · pont natif: ' + window.AndroidBridge.ping();
+      } else {
+        el.textContent += ' · navigateur';
+      }
+    });
   </script>
 </body>
 </html>

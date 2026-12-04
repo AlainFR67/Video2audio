@@ -2,15 +2,9 @@ package com.alainfr67.video2audio;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.content.ClipboardManager;
-import android.content.ContentValues;
-import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
-import android.provider.MediaStore;
 import android.view.KeyEvent;
 import android.view.View;
-import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.ProgressBar;
@@ -23,8 +17,6 @@ import com.chaquo.python.android.AndroidPlatform;
 
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.OutputStream;
 
 public class MainActivity extends Activity {
 
@@ -47,7 +39,7 @@ public class MainActivity extends Activity {
         webView = findViewById(R.id.webview);
         webView.getSettings().setJavaScriptEnabled(true);
         webView.getSettings().setDomStorageEnabled(true);
-        webView.addJavascriptInterface(new AndroidBridge(), "AndroidBridge");
+        webView.addJavascriptInterface(new AndroidBridge(this), "AndroidBridge");
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageFinished(WebView view, String url) {
@@ -78,58 +70,6 @@ public class MainActivity extends Activity {
         waitForServerAndLoad();
     }
 
-    public class AndroidBridge {
-        @JavascriptInterface
-        public String readClipboard() {
-            try {
-                ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                if (cm.hasPrimaryClip() && cm.getPrimaryClip().getItemCount() > 0) {
-                    CharSequence t = cm.getPrimaryClip().getItemAt(0).coerceToText(getApplicationContext());
-                    return t == null ? "" : t.toString();
-                }
-            } catch (Exception ignored) {
-            }
-            return "";
-        }
-
-        @JavascriptInterface
-        public String saveFile(String filename, String base64) {
-            try {
-                byte[] data = android.util.Base64.decode(base64, android.util.Base64.DEFAULT);
-                String safe = filename == null ? "audio" : filename.replaceAll("[\\\\/:*?\"<>|]", "_");
-                if (Build.VERSION.SDK_INT >= 29) {
-                    ContentValues values = new ContentValues();
-                    values.put(MediaStore.Downloads.DISPLAY_NAME, safe);
-                    values.put(MediaStore.Downloads.MIME_TYPE, mimetypeFor(safe));
-                    Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
-                    OutputStream out = getContentResolver().openOutputStream(uri);
-                    out.write(data);
-                    out.close();
-                    return "Téléchargements/" + safe;
-                } else {
-                    File dir = getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS);
-                    File f = new File(dir, safe);
-                    FileOutputStream out = new FileOutputStream(f);
-                    out.write(data);
-                    out.close();
-                    return f.getAbsolutePath();
-                }
-            } catch (Exception e) {
-                return "ERREUR: " + e;
-            }
-        }
-    }
-
-    private static String mimetypeFor(String name) {
-        String n = name.toLowerCase();
-        if (n.endsWith(".mp3")) return "audio/mpeg";
-        if (n.endsWith(".wav")) return "audio/wav";
-        if (n.endsWith(".m4a")) return "audio/mp4";
-        if (n.endsWith(".ogg")) return "audio/ogg";
-        if (n.endsWith(".flac")) return "audio/flac";
-        return "application/octet-stream";
-    }
-
     private String readDiagFile(String name) {
         try {
             File f = new File(getFilesDir(), name);
@@ -152,7 +92,7 @@ public class MainActivity extends Activity {
                 if (isServerUp()) {
                     runOnUiThread(() -> {
                         webView.setVisibility(View.VISIBLE);
-                        webView.loadUrl(URL + "?v=4");
+                        webView.loadUrl(URL + "?v=5");
                     });
                     return;
                 }
