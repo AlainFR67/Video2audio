@@ -130,6 +130,8 @@ def run_ffmpeg(cmd: list):
         result = subprocess.run(cmd, capture_output=True, timeout=CONVERT_TIMEOUT)
     except subprocess.TimeoutExpired:
         return None
+    except OSError as e:
+        return subprocess.CompletedProcess(cmd, -1, b"", f"Impossible de lancer FFmpeg : {e}".encode())
     return result
 
 
@@ -281,6 +283,19 @@ def convert():
         return jsonify(error="URL inaccessible ou interdite (adresses locales/réservées bloquées)."), 400
 
     return convert_from_url(url, fmt)
+
+
+@app.errorhandler(Exception)
+def handle_unexpected_error(e):
+    from werkzeug.exceptions import HTTPException
+
+    if isinstance(e, HTTPException):
+        return e
+    import traceback
+
+    tb = traceback.format_exc().strip().splitlines()
+    tail = " | ".join(tb[-3:])[:400]
+    return jsonify(error=f"Erreur interne : {e} — {tail}"), 500
 
 
 if __name__ == "__main__":
