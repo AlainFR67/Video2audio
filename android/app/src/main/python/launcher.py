@@ -49,7 +49,7 @@ def _main(context):
         f.write("ffmpeg: " + ffmpeg + "\n")
 
     os.environ["V2A_FFMPEG"] = ffmpeg
-    os.environ["V2A_APK_VERSION"] = "1.0.9-apk"
+    os.environ["V2A_APK_VERSION"] = "1.1.0-apk"
     cache = str(context.getCacheDir())
     os.environ.setdefault("TMPDIR", cache)
     os.chdir(cache)
@@ -61,7 +61,7 @@ def _main(context):
 
     threading.Thread(
         target=app_module.app.run,
-        kwargs={"host": "127.0.0.1", "port": 5000, "threaded": True, "use_reloader": False},
+        kwargs={"host": "127.0.0.1", "port": 8471, "threaded": True, "use_reloader": False},
         daemon=True,
     ).start()
 
@@ -69,7 +69,7 @@ def _main(context):
 
     for _ in range(100):
         try:
-            with socket.create_connection(("127.0.0.1", 5000), timeout=1):
+            with socket.create_connection(("127.0.0.1", 8471), timeout=1):
                 with open(os.path.join(files_dir, "startup_log.txt"), "a") as f:
                     f.write("serveur: OK\n")
                 return

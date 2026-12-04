@@ -23,7 +23,7 @@ import java.io.FileInputStream;
 
 public class MainActivity extends Activity {
 
-    private static final String URL = "http://127.0.0.1:5000/";
+    private static final String URL = "http://127.0.0.1:8471/";
     private WebView webView;
     private ProgressBar loader;
     private ScrollView errorBox;
@@ -95,7 +95,7 @@ public class MainActivity extends Activity {
                             "b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;" +
                             "background:#1d2333;color:#fff;font-size:12px;padding:5px 8px;" +
                             "text-align:center;font-family:sans-serif';" +
-                            "b.textContent='Video2Audio v1.0.9 \u00b7 pont natif: " + state + "';" +
+                            "b.textContent='Video2Audio v1.1.0 \u00b7 pont natif: " + state + "';" +
                             "document.body.appendChild(b);})()";
                         view.evaluateJavascript(js, null);
                     });
@@ -186,7 +186,7 @@ public class MainActivity extends Activity {
                     runOnUiThread(() -> {
                         webView.setVisibility(View.VISIBLE);
                         nativePaste.setVisibility(View.VISIBLE);
-                        webView.loadUrl(URL + "?v=10");
+                        webView.loadUrl(URL + "?v=11");
                     });
                     return;
                 }
@@ -205,7 +205,7 @@ public class MainActivity extends Activity {
     private boolean isServerUp() {
         try {
             java.net.Socket s = new java.net.Socket();
-            s.connect(new java.net.InetSocketAddress("127.0.0.1", 5000), 500);
+            s.connect(new java.net.InetSocketAddress("127.0.0.1", 8471), 500);
             s.close();
             return true;
         } catch (Exception e) {

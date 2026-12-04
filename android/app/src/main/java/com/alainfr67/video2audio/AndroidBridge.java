@@ -58,7 +58,7 @@ public final class AndroidBridge {
         try {
             String u = (url == null) ? "" : url.trim();
             if (u.startsWith("/")) {
-                u = "http://127.0.0.1:5000" + u;
+                u = "http://127.0.0.1:8471" + u;
             }
             if (!u.startsWith("http://") && !u.startsWith("https://")) {
                 return "ERREUR: URL non reconnue: " + u;
