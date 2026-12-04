@@ -64,6 +64,15 @@ public class MainActivity extends Activity {
         });
         webView.setWebViewClient(new WebViewClient() {
             @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                if (url != null && url.startsWith("v2a://paste")) {
+                    pasteFromClipboard();
+                    return true;
+                }
+                return false;
+            }
+
+            @Override
             public void onPageFinished(WebView view, String url) {
                 loader.setVisibility(View.GONE);
                 errorBox.setVisibility(View.GONE);
@@ -78,10 +87,16 @@ public class MainActivity extends Activity {
                             "b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;" +
                             "background:#1d2333;color:#fff;font-size:12px;padding:5px 8px;" +
                             "text-align:center;font-family:sans-serif';" +
-                            "b.textContent='Video2Audio v1.0.6 \u00b7 pont natif: " + state + "';" +
+                            "b.textContent='Video2Audio v1.0.8 \u00b7 pont natif: " + state + "';" +
                             "document.body.appendChild(b);})()";
                         view.evaluateJavascript(js, null);
                     });
+                String guard =
+                    "(function(){document.addEventListener('click',function(e){" +
+                    "var t=e.target;if(t&&t.closest&&t.closest('#pasteBtn')){" +
+                    "e.preventDefault();e.stopPropagation();location.href='v2a://paste';}" +
+                    "},true);})()";
+                view.evaluateJavascript(guard, null);
             }
         });
 
@@ -163,7 +178,7 @@ public class MainActivity extends Activity {
                     runOnUiThread(() -> {
                         webView.setVisibility(View.VISIBLE);
                         nativePaste.setVisibility(View.VISIBLE);
-                        webView.loadUrl(URL + "?v=8");
+                        webView.loadUrl(URL + "?v=9");
                     });
                     return;
                 }

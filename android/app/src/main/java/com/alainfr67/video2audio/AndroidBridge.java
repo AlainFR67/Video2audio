@@ -56,7 +56,14 @@ public final class AndroidBridge {
 
     public static String saveFromUrl(Context context, String url) {
         try {
-            HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+            String u = (url == null) ? "" : url.trim();
+            if (u.startsWith("/")) {
+                u = "http://127.0.0.1:5000" + u;
+            }
+            if (!u.startsWith("http://") && !u.startsWith("https://")) {
+                return "ERREUR: URL non reconnue: " + u;
+            }
+            HttpURLConnection conn = (HttpURLConnection) new URL(u).openConnection();
             conn.setConnectTimeout(10000);
             conn.setReadTimeout(120000);
             String disposition = conn.getHeaderField("Content-Disposition");
