@@ -251,7 +251,17 @@ def download(job_id):
 
 @app.route("/")
 def index():
-    return render_template("index.html", formats=AUDIO_FORMATS.keys())
+    return render_template(
+        "index.html",
+        formats=AUDIO_FORMATS.keys(),
+        version=os.environ.get("V2A_APK_VERSION", "web"),
+    )
+
+
+@app.after_request
+def no_cache(response):
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @app.route("/convert", methods=["POST"])

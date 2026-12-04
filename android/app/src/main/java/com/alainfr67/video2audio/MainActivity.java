@@ -78,7 +78,7 @@ public class MainActivity extends Activity {
         waitForServerAndLoad();
     }
 
-    private class AndroidBridge {
+    public class AndroidBridge {
         @JavascriptInterface
         public String readClipboard() {
             try {
@@ -152,7 +152,7 @@ public class MainActivity extends Activity {
                 if (isServerUp()) {
                     runOnUiThread(() -> {
                         webView.setVisibility(View.VISIBLE);
-                        webView.loadUrl(URL);
+                        webView.loadUrl(URL + "?v=4");
                     });
                     return;
                 }

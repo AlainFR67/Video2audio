@@ -157,6 +157,7 @@
       margin-right: 8px;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
+    .app-version { margin-top: 14px; text-align: center; color: var(--muted); font-size: .75rem; }
   </style>
 </head>
 <body>
@@ -207,6 +208,7 @@
 
     <button class="btn" id="convertBtn" disabled>Extraire le son</button>
     <div class="status" id="status"></div>
+    <div class="app-version">Video2Audio v{{ version }}</div>
   </div>
 
   <script>
