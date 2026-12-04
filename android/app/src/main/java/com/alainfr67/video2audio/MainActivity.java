@@ -95,7 +95,7 @@ public class MainActivity extends Activity {
                             "b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;" +
                             "background:#1d2333;color:#fff;font-size:12px;padding:5px 8px;" +
                             "text-align:center;font-family:sans-serif';" +
-                            "b.textContent='Video2Audio v1.1.8 \u00b7 pont natif: " + state + "';" +
+                            "b.textContent='Video2Audio v1.1.9 \u00b7 pont natif: " + state + "';" +
                             "document.body.appendChild(b);" +
                             "fetch('/diag').then(function(r){return r.json();})" +
                             ".then(function(d){b.textContent=b.textContent+" +
@@ -189,7 +189,7 @@ public class MainActivity extends Activity {
                     runOnUiThread(() -> {
                         webView.setVisibility(View.VISIBLE);
                         nativePaste.setVisibility(View.VISIBLE);
-                        webView.loadUrl(URL + "?v=19");
+                        webView.loadUrl(URL + "?v=20");
                     });
                     return;
                 }
