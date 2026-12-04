@@ -30,6 +30,7 @@ public class MainActivity extends Activity {
     private TextView errorText;
     private Thread serverThread;
     private AndroidBridge bridge;
+    private android.widget.Button nativePaste;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -41,6 +42,8 @@ public class MainActivity extends Activity {
         errorText = findViewById(R.id.loadError);
 
         bridge = new AndroidBridge(this);
+        nativePaste = findViewById(R.id.nativePaste);
+        nativePaste.setOnClickListener(v -> pasteFromClipboard());
 
         webView = findViewById(R.id.webview);
         webView.getSettings().setJavaScriptEnabled(true);
@@ -159,7 +162,8 @@ public class MainActivity extends Activity {
                 if (isServerUp()) {
                     runOnUiThread(() -> {
                         webView.setVisibility(View.VISIBLE);
-                        webView.loadUrl(URL + "?v=7");
+                        nativePaste.setVisibility(View.VISIBLE);
+                        webView.loadUrl(URL + "?v=8");
                     });
                     return;
                 }
