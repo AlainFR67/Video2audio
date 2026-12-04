@@ -60,7 +60,7 @@ def _main(context):
         os.environ["LD_LIBRARY_PATH"] = lib_dir + ((":" + existing) if existing else "")
 
     os.environ["V2A_FFMPEG"] = ffmpeg
-    os.environ["V2A_APK_VERSION"] = "1.1.9-apk"
+    os.environ["V2A_APK_VERSION"] = "1.2.0-apk"
     cache = str(context.getCacheDir())
     os.environ.setdefault("TMPDIR", cache)
     os.chdir(cache)

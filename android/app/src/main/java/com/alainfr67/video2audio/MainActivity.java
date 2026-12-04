@@ -30,7 +30,6 @@ public class MainActivity extends Activity {
     private TextView errorText;
     private Thread serverThread;
     private AndroidBridge bridge;
-    private android.widget.Button nativePaste;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -42,8 +41,6 @@ public class MainActivity extends Activity {
         errorText = findViewById(R.id.loadError);
 
         bridge = new AndroidBridge(this);
-        nativePaste = findViewById(R.id.nativePaste);
-        nativePaste.setOnClickListener(v -> pasteFromClipboard());
 
         webView = findViewById(R.id.webview);
         webView.getSettings().setJavaScriptEnabled(true);
@@ -84,24 +81,6 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 loader.setVisibility(View.GONE);
                 errorBox.setVisibility(View.GONE);
-                view.evaluateJavascript(
-                    "((window.AndroidBridge && window.AndroidBridge.ping) ? 'OK' : 'ABSENT')",
-                    value -> {
-                        String state = (value == null) ? "?" : value.replace("\"", "");
-                        String js =
-                            "(function(){var old=document.getElementById('v2a-banner');" +
-                            "if(old)old.remove();var b=document.createElement('div');" +
-                            "b.id='v2a-banner';" +
-                            "b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;" +
-                            "background:#1d2333;color:#fff;font-size:12px;padding:5px 8px;" +
-                            "text-align:center;font-family:sans-serif';" +
-                            "b.textContent='Video2Audio v1.1.9 \u00b7 pont natif: " + state + "';" +
-                            "document.body.appendChild(b);" +
-                            "fetch('/diag').then(function(r){return r.json();})" +
-                            ".then(function(d){b.textContent=b.textContent+" +
-                            "' \u00b7 ffmpeg: '+(d.ffmpeg_ok?'OK':'\u00c9CHEC');}).catch(function(){});})()";
-                        view.evaluateJavascript(js, null);
-                    });
                 String guard =
                     "(function(){document.addEventListener('click',function(e){" +
                     "var t=e.target;if(t&&t.closest&&t.closest('#pasteBtn')){" +
@@ -188,8 +167,7 @@ public class MainActivity extends Activity {
                 if (isServerUp()) {
                     runOnUiThread(() -> {
                         webView.setVisibility(View.VISIBLE);
-                        nativePaste.setVisibility(View.VISIBLE);
-                        webView.loadUrl(URL + "?v=20");
+                        webView.loadUrl(URL + "?v=21");
                     });
                     return;
                 }
