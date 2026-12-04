@@ -7,6 +7,8 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import uuid
 from urllib.parse import urlparse
 
@@ -38,6 +40,18 @@ app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 512 * 1024 * 1024  # 512 Mo
 
 UPLOAD_DIR = tempfile.mkdtemp(prefix="video2audio_")
+
+DOWNLOADS = {}
+DOWNLOAD_TTL = 3600
+
+
+def _purge_old_downloads():
+    now = time.time()
+    for job_id in list(DOWNLOADS):
+        path, _, _, ts = DOWNLOADS[job_id]
+        if now - ts > DOWNLOAD_TTL:
+            _cleanup(path)
+            DOWNLOADS.pop(job_id, None)
 
 AUDIO_FORMATS = {
     "mp3": {"ext": "mp3", "mime": "audio/mpeg"},
@@ -136,9 +150,10 @@ def stream_input_opts() -> list:
 
 
 def respond_audio(out_path: str, out_name: str, mime: str):
-    response = send_file(out_path, mimetype=mime, as_attachment=True, download_name=out_name)
-    response.call_on_close(lambda: _cleanup(out_path))
-    return response
+    job_id = uuid.uuid4().hex
+    DOWNLOADS[job_id] = (out_path, out_name, mime, time.time())
+    _purge_old_downloads()
+    return jsonify(url=f"/download/{job_id}", filename=out_name)
 
 
 def convert_from_file(video, fmt: str):
@@ -221,6 +236,17 @@ def convert_from_url(url: str, fmt: str):
     finally:
         _cleanup(*matches)
     return respond_audio(out_path, out_name, conf["mime"])
+
+
+@app.route("/download/<job_id>")
+def download(job_id):
+    entry = DOWNLOADS.pop(job_id, None)
+    if not entry:
+        return jsonify(error="Fichier introuvable ou déjà téléchargé."), 404
+    path, name, mime, _ = entry
+    response = send_file(path, mimetype=mime, as_attachment=True, download_name=name)
+    threading.Timer(120, lambda: _cleanup(path)).start()
+    return response
 
 
 @app.route("/")
