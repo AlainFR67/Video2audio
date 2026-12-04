@@ -28,12 +28,35 @@ def _extract_ffmpeg(context) -> str:
 
 
 def main(context):
-    os.environ["V2A_FFMPEG"] = _extract_ffmpeg(context)
+    try:
+        _main(context)
+    except BaseException:
+        import traceback
+
+        tb = traceback.format_exc()
+        try:
+            with open(os.path.join(str(context.getFilesDir()), "startup_error.txt"), "w") as f:
+                f.write(tb)
+        except OSError:
+            pass
+        raise
+
+
+def _main(context):
+    files_dir = str(context.getFilesDir())
+    ffmpeg = _extract_ffmpeg(context)
+    with open(os.path.join(files_dir, "startup_log.txt"), "w") as f:
+        f.write("ffmpeg: " + ffmpeg + "\n")
+
+    os.environ["V2A_FFMPEG"] = ffmpeg
     cache = str(context.getCacheDir())
     os.environ.setdefault("TMPDIR", cache)
     os.chdir(cache)
 
     import app as app_module
+
+    with open(os.path.join(files_dir, "startup_log.txt"), "a") as f:
+        f.write("ffmpeg utilisé: " + app_module.FFMPEG + "\n")
 
     threading.Thread(
         target=app_module.app.run,
@@ -46,6 +69,10 @@ def main(context):
     for _ in range(100):
         try:
             with socket.create_connection(("127.0.0.1", 5000), timeout=1):
+                with open(os.path.join(files_dir, "startup_log.txt"), "a") as f:
+                    f.write("serveur: OK\n")
                 return
         except OSError:
             time.sleep(0.2)
+    with open(os.path.join(files_dir, "startup_log.txt"), "a") as f:
+        f.write("serveur: JAMAIS DÉMARRÉ\n")
